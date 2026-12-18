@@ -1,0 +1,96 @@
+
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+from google.colab import files
+
+sns.set_theme(style="whitegrid")
+plt.rcParams["figure.figsize"] = (10, 6)
+
+
+uploaded = files.upload()
+
+file_name = next((name for name in uploaded if name.lower().endswith((".xlsx", ".xls"))), None)
+if file_name is None:
+    raise FileNotFoundError("Please upload the Excel workbook (.xlsx or .xls).")
+
+df = pd.read_excel(file_name)
+print("Original data shape:", df.shape)
+display(df.head())
+print("\\nColumn data types:")
+print(df.dtypes)
+
+
+duplicate_count = df.duplicated().sum()
+df = df.drop_duplicates().copy()
+
+numeric_cols = ["Satisfaction_Score", "Age", "Membership_Fee", "Weight_kg", "Calories_Burned"]
+for col in numeric_cols:
+    if col in df.columns:
+        df[col] = pd.to_numeric(df[col], errors="coerce")
+
+
+for col in numeric_cols:
+    if col in df.columns:
+        df[col] = df[col].fillna(df[col].median())
+
+
+categorical_cols = df.select_dtypes(include=["object", "category"]).columns
+for col in categorical_cols:
+    if df[col].isna().any():
+        modes = df[col].mode(dropna=True)
+        if not modes.empty:
+            df[col] = df[col].fillna(modes.iloc[0])
+
+print(f"Exact duplicate rows removed: {duplicate_count}")
+print("\\nMissing values after cleaning:")
+print(df.isna().sum())
+print("\\nCleaned data shape:", df.shape)
+display(df.head())
+
+median_age = df.groupby("Trainer_Level", dropna=False)["Age"].median().sort_index()
+
+ax = median_age.plot(kind="bar", color="steelblue", edgecolor="black")
+ax.set_title("Median Age by Trainer Level")
+ax.set_xlabel("Trainer Level")
+ax.set_ylabel("Median Age (years)")
+plt.xticks(rotation=0)
+plt.tight_layout()
+plt.show()
+
+plt.figure(figsize=(10, 6))
+plt.hist(df["Satisfaction_Score"], bins=20, color="darkorange", edgecolor="black")
+plt.title("Distribution of Satisfaction Score")
+plt.xlabel("Satisfaction Score")
+plt.ylabel("Frequency")
+plt.tight_layout()
+plt.show()
+
+month_order = [
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December"
+]
+
+monthly_fee = df.groupby("Joining_Month")["Membership_Fee"].mean()
+
+ordered_months = [month for month in month_order if month in monthly_fee.index]
+other_months = sorted([month for month in monthly_fee.index if month not in month_order])
+monthly_fee = monthly_fee.reindex(ordered_months + other_months)
+
+plt.figure(figsize=(12, 6))
+plt.plot(monthly_fee.index, monthly_fee.values, marker="o", linewidth=2, color="seagreen")
+plt.title("Average Membership Fee by Joining Month")
+plt.xlabel("Joining Month")
+plt.ylabel("Average Membership Fee")
+plt.xticks(rotation=45)
+plt.tight_layout()
+plt.show()
+
+plt.figure(figsize=(8, 6))
+sns.boxplot(data=df, x="Gender", y="Weight_kg")
+plt.title("Weight Distribution by Gender")
+plt.xlabel("Gender")
+plt.ylabel("Weight (kg)")
+plt.tight_layout()
+plt.show()
+
