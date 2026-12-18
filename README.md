@@ -49,3 +49,10 @@ I believe in continuous learning, professional growth, and gaining knowledge tha
 ---
 
 *Learning, growing, and building a foundation for the future.*
+
+
+
+
+
+
+- Microsoft Excel
